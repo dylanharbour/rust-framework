@@ -908,6 +908,13 @@ pub trait ValidationRule: Send + Sync {
     fn implicit(&self) -> bool {
         false
     }
+
+    /// Returns a description of the rule and its arguments, such as `max_words(5)`, for tools that
+    /// print an input's rules. The `Debug` output of a [`Rule::custom`] rule shows it after the
+    /// rule's type name. The default implementation returns `None`.
+    fn description(&self) -> Option<String> {
+        None
+    }
 }
 
 #[derive(Clone, Debug)]

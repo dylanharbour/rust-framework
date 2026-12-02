@@ -399,3 +399,45 @@ async fn custom_rule_execution_and_list_paths_match_classic_fixtures() {
         }
     }
 }
+
+struct MaxWords(usize);
+
+impl ValidationRule for MaxWords {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        match field.value.and_then(InputValue::as_str) {
+            Some(value) if value.split_whitespace().count() > self.0 => Err(RuleError::invalid(format!(
+                "The {} field must have at most {} words.",
+                field.name, self.0
+            ))),
+            _ => Ok(()),
+        }
+    }
+
+    fn description(&self) -> Option<String> {
+        Some(format!("max_words({})", self.0))
+    }
+}
+
+#[derive(Debug, Deserialize, Validate)]
+struct Headline {
+    #[validate(max_length(255), MatchesRoot, MaxWords(5))]
+    title: String,
+}
+
+#[test]
+fn declared_custom_rules_print_their_type_names_and_descriptions() {
+    let printed = format!("{:?}", Headline::declared_rules());
+
+    assert!(printed.contains("MaxLength(255)"), "{printed}");
+    assert!(
+        printed.contains(&format!("Custom(CustomRule({}))", std::any::type_name::<MatchesRoot>())),
+        "{printed}"
+    );
+    assert!(
+        printed.contains(&format!(
+            "Custom(CustomRule({}, \"max_words(5)\"))",
+            std::any::type_name::<MaxWords>()
+        )),
+        "{printed}"
+    );
+}

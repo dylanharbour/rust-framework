@@ -1807,6 +1807,26 @@ slug: String,
 
 Like most built-in rules, a custom rule skips missing fields, blank strings, and `null` on nullable fields. To check those values too, return `true` from the rule's `implicit` method.
 
+A tool that prints an input's rules, such as the `Debug` output of `StoreArticle::declared_rules()`, shows a custom rule as its type name. To show the rule's arguments too, return them from the rule's `description` method:
+
+```rust
+pub struct MaxWords(pub usize);
+
+impl ValidationRule for MaxWords {
+    async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {
+        // Count the words...
+
+        Ok(())
+    }
+
+    fn description(&self) -> Option<String> {
+        Some(format!("max_words({})", self.0))
+    }
+}
+```
+
+With this method, `MaxWords(5)` prints as `CustomRule(my_app::MaxWords, "max_words(5)")`. The type name comes from `std::any::type_name`, so read it for diagnostics and don't parse it.
+
 <a name="async-rules"></a>
 ### Asynchronous checks
 

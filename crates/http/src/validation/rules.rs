@@ -1803,6 +1803,8 @@ struct CustomRule(Arc<dyn ErasedRule>);
 trait ErasedRule: Send + Sync {
     fn validate<'a>(&'a self, field: &'a Field<'_>) -> BoxFuture<'a, Result<(), RuleError>>;
     fn implicit(&self) -> bool;
+    fn description(&self) -> Option<String>;
+    fn type_name(&self) -> &'static str;
 }
 
 impl<T: ValidationRule + 'static> ErasedRule for T {
@@ -1813,10 +1815,23 @@ impl<T: ValidationRule + 'static> ErasedRule for T {
     fn implicit(&self) -> bool {
         ValidationRule::implicit(self)
     }
+
+    fn description(&self) -> Option<String> {
+        ValidationRule::description(self)
+    }
+
+    fn type_name(&self) -> &'static str {
+        std::any::type_name::<T>()
+    }
 }
 
 impl std::fmt::Debug for CustomRule {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("CustomRule(..)")
+        let mut rule = f.debug_tuple("CustomRule");
+        rule.field(&format_args!("{}", self.0.type_name()));
+        if let Some(description) = self.0.description() {
+            rule.field(&description);
+        }
+        rule.finish()
     }
 }
